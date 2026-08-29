@@ -46,12 +46,17 @@ count that as a caveat in the ledger row.
 
 Before authoring any spec, read the community sanity file at
 `<workspace>/obsidian/AlgoTrading Community Rules.md` (if present) and obey
-its bans. It forbids `sma_crossover` and any bare moving-average crossover
-strategy (signals lag and whipsaw); the engine refuses that archetype, so
-skip such papers at triage instead of authoring a spec. For bot-walled
-sources like Reddit, use the `agent-browser` (Camoufox) skill; if its app is
-unreachable, fall back to websearch on `site:`-indexed content and record the
-provenance.
+its bans. Ban any **low-alpha** strategy — it must have an economic mechanism
+(mean reversion of a stationary spread, momentum persistence, risk-premium
+harvest, cross-asset mispricing) AND survive without lookback archaeology
+(grid-searching indicator windows). Blocked indicator plays include MA
+crossovers (golden/death cross), RSI divergence and plain RSI
+overbought/oversold, MACD/stochastic/%R/CCI crosses, band-touch reversion,
+SAR/SuperTrend, standalone candlestick patterns, and naive N-day breakouts.
+The engine refuses blocklisted archetypes; do not re-label a banned indicator
+to route around the ban. For bot-walled sources like Reddit, use the
+`agent-browser` (Camoufox) skill; if its app is unreachable, fall back to
+websearch on `site:`-indexed content and record the provenance.
 
 ### 3. Author the spec
 
