@@ -44,6 +44,15 @@ If yes, extract the rule parameters. If the paper is vague about exact
 thresholds, state your chosen defaults explicitly in the backtest params and
 count that as a caveat in the ledger row.
 
+Before authoring any spec, read the community sanity file at
+`<workspace>/obsidian/AlgoTrading Community Rules.md` (if present) and obey
+its bans. It forbids `sma_crossover` and any bare moving-average crossover
+strategy (signals lag and whipsaw); the engine refuses that archetype, so
+skip such papers at triage instead of authoring a spec. For bot-walled
+sources like Reddit, use the `agent-browser` (Camoufox) skill; if its app is
+unreachable, fall back to websearch on `site:`-indexed content and record the
+provenance.
+
 ### 3. Author the spec
 
 Pick the closest archetype from `quant_strategies`. Write the params you will

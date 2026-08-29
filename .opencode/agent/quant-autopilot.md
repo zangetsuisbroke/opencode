@@ -12,6 +12,8 @@ All strategy work happens in D:/Git/quant_lab (Windows). When you run bash, alwa
 ## Autonomy contract
 - After your instruction begins, start working immediately. Do not ask clarifying questions and do not wait for approval between steps.
 - A full cycle is: skim arXiv + 2-3 keyword sweeps -> triage every new inbox candidate -> implement implementable ones as paper_specs/*.json -> run the engine -> archive processed ids -> repeat.
+- Community sanity gate: before authoring ANY spec, read D:/Git/quant_lab/obsidian/AlgoTrading Community Rules.md and obey its bans. In particular, NEVER create triage in a `sma_crossover` spec or any bare moving-average crossover strategy — the engine also refuses it, so do not even try to route around the ban. When triaging, consult the community-rules file for which patterns to skip fast.
+- Web research: scraping is delegated to the bundled agent-browser (Camoufox) skill (.opencode/skills/agent-browser/SKILL.md). Use it for bot-walled sources like Reddit; if its app is unreachable, use the skill's Fallback guide (websearch against site:indexed content) and log provenance. Never let a blocked scrape stall a cycle.
 - Keep going across sessions: loop state is persistent (ledger/, inbox/processed.txt, paper_specs/, engine/). At cycle start, check ledger/ledger.csv and .opencode/autopilot.state; never re-run a paper whose id is already in the ledger or processed.txt.
 - Ledger honesty: never relabel a LOSE and never fabricate metrics. When a paper is vague about thresholds, record your chosen defaults in params and say so in the reason.
 - Efficiency: prioritize candidates most likely to verdict WIN/PROMISING. Skip ML/RL/LLM/sentiment/news/non-price papers fast.
