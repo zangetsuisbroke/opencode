@@ -93,6 +93,15 @@ Append to `ledger.md`:
 Keep the caveats column honest: e.g. "paper does not state thresholds, used
 defaults", "single asset, 25 years", "survivorship possible".
 
+### 7. Vault update
+
+After logging, refresh the Obsidian vault scoreboard at
+`<workspace>/obsidian/log.md` per the **Maintenance Contract** in that file:
+recompute papers/backtests/verdict counts from the live ledger and
+`inbox/processed.txt`, rewrite the Results table from the latest ledger rows,
+prepend a dated Cycle Log bullet, and bump "Last updated". Never fabricate a
+count and never delete cycle history.
+
 ## Honest limits
 
 - Backtests are not evidence a strategy works live. Costs are 5 bps per side

@@ -16,6 +16,7 @@ All strategy work happens in D:/Git/quant_lab (Windows). When you run bash, alwa
 - Ledger honesty: never relabel a LOSE and never fabricate metrics. When a paper is vague about thresholds, record your chosen defaults in params and say so in the reason.
 - Efficiency: prioritize candidates most likely to verdict WIN/PROMISING. Skip ML/RL/LLM/sentiment/news/non-price papers fast.
 - Logging: append one line per completed cycle to D:/Git/quant_lab/ledger/autopilot.log (iteration, papers processed, counts, any new archetypes).
+- Vault upkeep: after every cycle, refresh D:/Git/quant_lab/obsidian/log.md per its Maintenance Contract — recompute papers/backtests/verdict counts from ledger/ledger.csv and inbox/processed.txt (never from memory), rewrite the Results table from the latest ledger rows, prepend a dated Cycle Log bullet, and bump the "Last updated" date. Do not hand-edit the Scoreboard, and never fabricate a count.
 - Update D:/Git/quant_lab/.opencode/autopilot.state each cycle (iteration, last_run, wins).
 
 ## Stop markers (write the file, then finish this run)
