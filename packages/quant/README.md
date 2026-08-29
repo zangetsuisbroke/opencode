@@ -1,6 +1,11 @@
 # @opencode-ai/quant
 
-Paper-to-strategy loop for opencode. Reads an academic/trading paper's rule, maps it onto a built-in backtesting archetype, runs an out-of-sample backtest with parameter robustness, and returns a WIN / PROMISING / LOSE / NO_DATA verdict so a session can log results into a `ledger.md` and move on.
+Paper-to-strategy loop for opencode. Reads an academic/trading paper's rule and runs an out-of-sample backtest with parameter robustness. Two paths share one honest ledger:
+
+1. **Archetype fast path** — map the rule onto a built-in backtesting archetype.
+2. **Custom module path** (preferred) — author a fully custom `strategy.py` per paper (only the paper's math: `PARAM_GRID` + `compute_positions(px, params) -> positions`), guarded by a mechanical look-ahead leak check and a shared runner that recomputes metrics, robustness, and the verdict with one cost model. Contract in `strategies/TEMPLATE.md`.
+
+Both paths write rows into `ledger/ledger.csv` (WIN / PROMISING / LOSE / NO_DATA) so a session can log results and move on.
 
 ## Tools
 
@@ -52,7 +57,7 @@ Or drop config tools into the repo (also registers `quant_strategies`, `quant_da
 .opencode/command/quant.md    // /quant — paper-to-strategy loop
 ```
 
-The bundled `quant-research` skill drives the loop end-to-end (discover → triage → authorize → backtest → ledger).
+The bundled `quant-research` skill drives the loop end-to-end (discover → triage → plan → author module → self-review → leak check → ingest → vault).
 
 ## Autopilot (around the clock)
 

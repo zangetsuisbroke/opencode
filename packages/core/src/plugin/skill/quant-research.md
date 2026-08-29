@@ -1,8 +1,10 @@
 # Quant Research Loop
 
 Turn quantitative-finance papers into backtested strategies, and log honest
-verdicts. This is a full loop with a hard gate: a strategy only becomes
-recommendable when it survives out-of-sample and parameter-perturbation checks.
+verdicts. Each processed paper becomes a custom strategy module authored from
+scratch; only a strategy that survives out-of-sample, parameter-perturbation,
+and leak checks reaches the ledger. Verdicts are produced by shared runner
+code, never by the module itself.
 
 ## When to use
 
@@ -17,8 +19,9 @@ advice.
 
 ## Loop stages
 
-Run these stages in order. Keep a `ledger.md` in the workspace root that
-appends one line per tested strategy; always include the verdict and reason.
+Run these stages in order. The workspace ledger lives at
+`<workspace>/ledger/ledger.csv` (or `ledger.md` for human notes); every tested
+strategy gets exactly one ledger row with its verdict and reason.
 
 ### 1. Discover
 
@@ -27,7 +30,7 @@ appends one line per tested strategy; always include the verdict and reason.
 - SSRN: fetch the search or abstract pages; if the site blocks scraping, fall
   back to a web search for the paper title/id and read the abstract from a
   summary page.
-- Keep a `inbox.md` of candidate paper ids so re-runs don't reprocess the same
+- Keep `inbox/processed.txt` updated so re-runs never reprocess the same
   paper.
 
 ### 2. Triage
@@ -38,13 +41,10 @@ For each paper decide, from the abstract alone:
    period)? Vague "momentum" or "low volatility" mentions usually are not.
 2. Does it trade **price series** (daily OHLC or monthly closes)? Verdict
    rules, sectors, and sentiment signals usually require more than prices.
-3. Can the cash-flows be modeled with the archetypes below?
+3. Can the paper's rule be expressed as a position rule over one or more
+   price series?
 
-If yes, extract the rule parameters. If the paper is vague about exact
-thresholds, state your chosen defaults explicitly in the backtest params and
-count that as a caveat in the ledger row.
-
-Before authoring any spec, read the community sanity file at
+Before authoring anything, read the community sanity file at
 `<workspace>/obsidian/AlgoTrading Community Rules.md` (if present) and obey
 its bans. Ban any **low-alpha** strategy — it must have an economic mechanism
 (mean reversion of a stationary spread, momentum persistence, risk-premium
@@ -53,37 +53,63 @@ harvest, cross-asset mispricing) AND survive without lookback archaeology
 crossovers (golden/death cross), RSI divergence and plain RSI
 overbought/oversold, MACD/stochastic/%R/CCI crosses, band-touch reversion,
 SAR/SuperTrend, standalone candlestick patterns, and naive N-day breakouts.
-The engine refuses blocklisted archetypes; do not re-label a banned indicator
-to route around the ban. For bot-walled sources like Reddit, use the
-`agent-browser` (Camoufox) skill; if its app is unreachable, fall back to
-websearch on `site:`-indexed content and record the provenance.
+Do not re-label a banned indicator to route around the ban. For bot-walled
+sources like Reddit, use the `agent-browser` (Camoufox) skill; if its app is
+unreachable, fall back to websearch on `site:`-indexed content and record the
+provenance.
 
-### 3. Author the spec
+### 3. Plan the module
 
-Pick the closest archetype from `quant_strategies`. Write the params you will
-test. For the OOS split date, use the paper's stated sample end minus ~one
-quarter, or the last 3-5 years of data if the paper does not state a window.
+For every paper that passes triage, author
+`strategies/<paperid>/PLAN.md` before writing code:
 
-Prefer one strategy per archetype + params combination, quoted as a single
-backtest run.
+- Read the paper deeply; extract the exact rule (entry, exit, sizing,
+  holding, lookbacks). If thresholds are vague, pick explicit defaults and
+  state them as a caveat.
+- Name the economic mechanism. Hard gate: no mechanism -> do not code.
+- Choose `symbols`, `bench`, full `period`, `oos` split (paper's stated sample
+  end minus ~one quarter, or the last 3-5 years), `freq` (252 daily).
+- List the `PARAM_GRID`: the base config first, then ~4-10 perturbation
+  variants (±10% steps on numeric params).
+- Decide whether the rule maps cleanly onto an existing engine archetype
+  (`quant_strategies`): if the paper is basically a known family (TSI, IBS,
+  momentum, pairs z-score), take the fast path with `quant_backtest`. If it
+  introduces new math, go custom.
 
-### 4. Backtest
+### 4. Author the strategy module
 
-Call `quant_backtest` with:
+Fork the contract at `strategies/TEMPLATE.md`. Produce
+`strategies/<paperid>/strategy.py` (custom Python implementing ONLY the
+paper's math: `PARAM_GRID` + `compute_positions(px, params) -> positions`)
+and `strategies/<paperid>/meta.json` (id/symbols/bench/period/oos/freq/
+mechanism). Do not implement costs, OOS splits, metrics, or verdicts inside
+the module — the shared runner owns those.
 
-- `archetype` and `symbol` (single-asset) or `symbols` (2+ for momentum).
-- `params` overriding the defaults only where the paper or your reading says
-  so.
-- `oos` set to the out-of-sample split date.
-- `bench` set to the same instrument, so drawdown is judged relative to
-  buy-and-hold.
+Before running, do a **self code review** and write `REVIEW.md` (pass 1):
+- signals depend only on rows at or before t (no `shift(-n)`, `iloc[-n]`,
+  `tail()`, future bfill/ffill, full-history scaling);
+- no same-bar fill; no survivorship/selection bias;
+- mechanism declared and economic, not price-shape.
 
-The tool returns full-period, in-sample, and out-of-sample metrics, a
-benchmark comparison, a parameter-robustness fraction, and a verdict.
+Run the mechanical leak check — it must PASS:
 
-### 5. Judge
+```
+python engine/check_leak.py strategies/<paperid>/strategy.py --meta strategies/<paperid>/meta.json
+```
 
-The `quant_backtest` verdict encodes these rules:
+If it FAILs, rewrite the module, re-review, re-run.
+
+### 5. Run and ingest
+
+```
+python engine/ingest.py strategies/<paperid>/strategy.py --meta strategies/<paperid>/meta.json
+```
+
+The ingester re-runs the leak gate itself, recomputes gross returns with the
+shared 5bps/side cost model, scores every `PARAM_GRID` variant, and writes one
+ledger row with full/is/oos metrics, benchmark comparison, robustness
+(fraction of variants with OOS Sharpe >= 0.5), and the verdict produced by
+shared judge code:
 
 - **WIN** — OOS Sharpe >= 0.5 AND OOS CAGR > 0 AND robustness >= 50% AND
   strategy MaxDD shallower than the benchmark.
@@ -93,19 +119,16 @@ The `quant_backtest` verdict encodes these rules:
 - **NO_DATA** — no OOS window or an empty OOS sample.
 
 Do not relabel a LOSE. Do not cherry-pick parameters after seeing the OOS
-result; adjust the base params only if the paper itself gives different
-values.
+result; adjust base params only if the paper itself gives different values.
+For WIN (and PROMISING), run a **pass-2 code review** through a distinct
+opencode agent instance before logging the result as conclusive.
 
 ### 6. Log
 
-Append to `ledger.md`:
-
-```
-| paper | source | url | archetype | symbol(s) | params | oos_sharpe | oos_cagr | oos_maxdd | bench_maxdd | robust | verdict | caveats |
-```
-
-Keep the caveats column honest: e.g. "paper does not state thresholds, used
-defaults", "single asset, 25 years", "survivorship possible".
+Ledger appends are automatic via `ingest.py`. Keep `inbox/processed.txt` up
+to date. Record human caveats in the ledger reason/notes and in
+`ledger.md`: e.g. "paper does not state thresholds, used defaults", "single
+asset, 25 years", "survivorship possible".
 
 ### 7. Vault update
 
@@ -123,3 +146,6 @@ count and never delete cycle history.
 - Robustness here means "parameters 10% perturbed still clear OOS Sharpe".
   It does not mean statistical significance.
 - A WIN is a license to continue exploring, not a buying signal.
+- The leak check proves position independence from future bars mechanically;
+  the mechanism gate and both code-review passes guard the parts that cannot
+  be proven mechanically.
